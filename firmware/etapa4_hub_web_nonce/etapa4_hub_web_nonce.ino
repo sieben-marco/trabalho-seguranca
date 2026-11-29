@@ -29,7 +29,7 @@ static const char* AP_SSID      = "SmartHome_IoT";
 static const char* AP_SENHA     = "12345678";
 
 // Cole aqui o MAC STA da XIAO #1 (Casa), descoberto com 0_mostra_mac.ino:
-static uint8_t CASA_MAC[6] = { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0x01 };
+static uint8_t CASA_MAC[6] = { 0xB4, 0x3A, 0x45, 0x8A, 0x0A, 0x88 };
 
 // Chave AES-128 (16 bytes) — deve ser IDÊNTICA na XIAO #1 (Casa)
 static const uint8_t CHAVE_AES[16] = {

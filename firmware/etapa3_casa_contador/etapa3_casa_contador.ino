@@ -30,7 +30,7 @@
 // ====================== CONFIGURAÇÃO (PREENCHA O MAC) ======================
 static const uint8_t CANAL_WIFI = 1;
 // Cole aqui o MAC STA da XIAO #2 (Hub Web), descoberto com 0_mostra_mac.ino:
-static uint8_t HUB_MAC[6] = { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0x02 };
+static uint8_t HUB_MAC[6] = { 0xB4, 0x3A, 0x45, 0x8A, 0x02, 0x2C };
 
 // Chave AES-128 (16 bytes) — deve ser IDÊNTICA na XIAO #2 (Hub Web)
 static const uint8_t CHAVE_AES[16] = {
