@@ -192,7 +192,7 @@ static void processarPacote(const RxPkt& pkt) {
     if (alarmeAtivo) {
       desligarLedAlarme();
       Serial.println("[Etapa 2 - Casa] Alarme silenciado após login do admin");
-      enviarStatus("Alarme silenciado pelo administrador");
+      enviarStatus("");
     }
   }
 }

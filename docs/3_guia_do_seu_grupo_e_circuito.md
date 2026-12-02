@@ -71,25 +71,22 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 - **Convidado:** `http://192.168.4.1/`
 - **Admin:** `http://192.168.4.1/admin` *(usuário `admin`, senha `123`)*
 
-### Etapa 1 — Sistema Inseguro: Falta do `return;` + Texto Claro (~1,5 min)
+### Etapa 1 — ESP-NOW Broadcast em Texto Claro (~1,5 min)
 - **Sketches:** `etapa1_casa` (XIAO #1) + `etapa1_hub_web` (XIAO #2).
 - **O que mostrar:**
-  1. Mostre a página de Convidado (`/`): ela exibe apenas **Ligar Luz** (sem botão de apagar).
-  2. Mostre no terminal do Sniffer (`XIAO #3`) que comandos enviados pelo Hub aparecem em **texto claro** (`BCAST 1B LIGAR (ON)` / `APAGAR (OFF)`).
-  3. Execute pelo terminal (ou barra de endereço) sem senha de admin:
-     ```bash
-     curl "http://192.168.4.1/luz?acao=OFF&user=visitante"
-     ```
-  4. **Resultado:** o servidor devolve HTTP `403`, o **LED Vermelho começa a piscar (700 ms)** — **mas o LED Azul APAGA mesmo assim** porque faltou um `return;` dentro do `if (user != ADMIN_USER)` no Hub Web (*Mistake*, Equipe T6 do artigo CCS '22)!
-  5. Faça login em `/admin` (`admin` / `123`) para mostrar o alarme silenciando e reacenda a luz.
+  1. Mostre a página de Convidado (`/`) e mostre que o Hub Web bloqueia tentativas sem permissão de admin (disparando o LED Vermelho piscante a 700 ms, sem apagar o LED Azul).
+  2. Faça login no celular em `/admin` (`admin` / `123`), clique em **Apagar Luz** e depois em **Ligar Luz**.
+  3. Olhe o terminal do Sniffer (`XIAO #3`): todos os comandos trafegam em **Broadcast e texto claro** (`BCAST 1B APAGAR (OFF) 44` / `LIGAR (ON) 4c`). Qualquer dispositivo no Canal 1 lê tudo!
+  4. **O Ataque:** no Monitor Serial do Sniffer, digite o número do pacote `APAGAR (OFF)` + Enter → **o LED Azul apaga** e a página web no celular atualiza sozinha para `"Luz apagada"`, mesmo sem conhecer a senha do `admin`!
+  5. **Lição:** proteger apenas a aplicação web não protege o enlace sem fio IoT — sem criptografia nem autenticidade no protocolo ESP-NOW (*No Implementation*), confidencialidade e integridade ficam completamente abertas.
 
-### Etapa 2 — `return;` Corrigido + ESP-NOW Unicast AES-128 (~2 min)
+### Etapa 2 — ESP-NOW Unicast com Criptografia AES-128 (~2 min)
 - **Sketches:** `etapa2_casa_aes` (XIAO #1) + `etapa2_hub_web_aes` (XIAO #2). *(Lembre de desconectar `VBUS` antes de gravar!)*
 - **O que mostrar:**
-  1. Repita `curl "http://192.168.4.1/luz?acao=OFF&user=visitante"` → agora o **LED Azul permanece aceso** e apenas o **LED Vermelho pisca** (falha de fluxo corrigida!).
-  2. Faça login no celular em `/admin` (alarme silencia), clique em **Apagar Luz** e depois em **Ligar Luz**.
-  3. Olhe o terminal do Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue ler o comando!**
-  4. **O Ataque (Replay Verbatim):** digite no Monitor Serial do Sniffer o número do pacote correspondente ao *Apagar Luz* (ex.: `2` + Enter).
+  1. No Sniffer, digite `c` + Enter para limpar o histórico.
+  2. Pelo celular em `/admin`, clique em **Apagar Luz** e depois em **Ligar Luz**.
+  3. Olhe o terminal do Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue mais ler o comando**, e pacotes forjados/em texto claro são rejeitados pela Casa!
+  4. **O Ataque (Replay Verbatim):** digite no Monitor Serial do Sniffer o número do pacote correspondente ao *Apagar Luz* (ex.: `1` + Enter).
   5. **Resultado:** mesmo sem entender o conteúdo cifrado, a Casa (`XIAO #1`) decifra os bytes reenviados e **APAGA o LED Azul** — e a tela do celular atualiza sozinha para `"Luz apagada"`!
   6. **Lição:** criptografia dá **confidencialidade**, mas **não** impede Replay (*Misunderstanding*).
 
@@ -116,9 +113,9 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 
 ### Fechamento Teórico (~2 min)
 - Conecte os 4 passos com a taxonomia do artigo de Fulton et al. (CCS '22):
-  - **Etapa 1** = *Mistake* (fácil de corrigir com 1 linha `return;`);
-  - **Etapa 2** = *Misunderstanding* (achar que criptografia sozinha impede reenvio);
-  - **Etapa 3** = *Unintuitive* / caso de borda (contador volátil quebrado por reinício);
+  - **Etapa 1** = *No Implementation* (rádio ESP-NOW aberto em Broadcast e texto claro);
+  - **Etapa 2** = *Misunderstanding* (achar que criptografia AES sozinha impede reenvio);
+  - **Etapa 3** = *Unintuitive* / estado volátil (contador em RAM quebrado por reinicialização);
   - **Etapa 4** = protocolo seguro completo (RBAC + AES-128 + Nonce aleatório por hardware).
 
 ---

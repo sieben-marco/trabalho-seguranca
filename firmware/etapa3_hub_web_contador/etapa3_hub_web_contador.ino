@@ -199,10 +199,7 @@ static void handleAdminLogin() {
   String u = server.arg("usuario");
   String s = server.arg("senha");
   if (u == ADMIN_USER && s == SENHA_ADMIN) {
-    if (alarmeAtivo) {
-      alarmeAtivo = false;
-      ultimoEventoLog = "Alarme silenciado após login do administrador.";
-    }
+    alarmeAtivo = false;
     enviarComandoEspNow(CMD_SILENCIAR);
     String token = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
     server.send(200, "application/json", "{\"ok\":true,\"token\":\"" + token + "\"}");

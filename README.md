@@ -19,10 +19,10 @@ Demonstração prática (~10 minutos em vídeo + explicação) baseada no artigo
 - **XIAO #2 (Hub Web):** sobe o Wi-Fi `SmartHome_IoT` (senha `12345678`, Canal 1, `http://192.168.4.1/`) com a interface web (`web.h`) para Convidado (`/`) e Administrador (`/admin`, usuário `admin`, senha `123`), traduzindo os cliques web em pacotes **ESP-NOW** para a Casa (`#1`).
 - **XIAO #3 (Sniffer):** gravada **uma única vez** em modo monitor (`esp_wifi_set_promiscuous`), captura todos os quadros ESP-NOW no Canal 1 (broadcast, unicast ou cifrados) e executa **Replay Attack verbatim** pelo Monitor Serial (`115200 baud`) ou pelo botão `BOOT`.
 
-### As 4 Etapas Progressivas
+### As 4 Etapas Progressivas (Evolução Exclusiva no Protocolo ESP-NOW)
 
-1. **Etapa 1 — Insegura (`etapa1_casa` + `etapa1_hub_web`):** ESP-NOW em Broadcast/texto claro + erro de fluxo (*Mistake*, Equipe T6 do artigo) — falta `return;` ao negar `OFF` para visitante no Hub Web, disparando o alarme **e** apagando a luz azul.
-2. **Etapa 2 — AES-128 Unicast (`etapa2_casa_aes` + `etapa2_hub_web_aes`):** `return;` corrigido + rádio cifrado em **AES-128** com assinatura interna `"SH26"` (*Misunderstanding*) — o Sniffer não consegue ler os 16 bytes cifrados, mas faz **Replay verbatim** e apaga a luz.
+1. **Etapa 1 — Broadcast em Texto Claro (`etapa1_casa` + `etapa1_hub_web`):** o Hub Web já bloqueia `visitante` (`403` + alarme), mas o rádio ESP-NOW trafega aberto em 1 byte (*No Implementation* na camada de comunicação) — o Sniffer lê o comando em texto claro (`BCAST 1B APAGAR (OFF) 44`) e executa Replay/injeção livremente pelo ar.
+2. **Etapa 2 — Unicast com AES-128 (`etapa2_casa_aes` + `etapa2_hub_web_aes`):** rádio endereçado em Unicast e cifrado em **AES-128** com assinatura interna `"SH26"` (*Misunderstanding*) — o Sniffer não consegue ler os 16 bytes cifrados (`? (cifrado AES)`), mas faz **Replay verbatim** e apaga a luz.
 3. **Etapa 3 — AES-128 + Contador em RAM (`etapa3_casa_contador` + `etapa3_hub_web_contador`):** exige `seq > ultimoSeq` dentro do bloco AES — Replay normal é bloqueado (alarme pisca), mas ao **reiniciar / cortar a energia da Casa (`#1`)**, `ultimoSeq` volta a `0` e o **mesmo Replay antigo volta a apagar a luz** (*Reset-to-Zero Replay*).
 4. **Etapa 4 — AES-128 + Nonce Aleatório (`etapa4_casa_nonce` + `etapa4_hub_web_nonce`):** desafio-resposta com `esp_random()` (hardware) e validade de 3 s — imune a Replay normal **e** imune a reinicialização da Casa (`#1`).
 
@@ -36,13 +36,10 @@ Demonstração prática (~10 minutos em vídeo + explicação) baseada no artigo
 | [`docs/1_analise_artigo_e_fundamentacao.md`](docs/1_analise_artigo_e_fundamentacao.md) | Análise das RQs do artigo (Fulton et al., CCS '22) e conexão teórica com as 4 etapas em ESP-NOW. |
 | [`firmware/0_mostra_mac/`](firmware/0_mostra_mac/) | Utilitário para ler o endereço MAC STA da XIAO #1 e da XIAO #2 já formatado para colar no código. |
 | [`firmware/sniffer_espnow/`](firmware/sniffer_espnow/) | **XIAO #3 (Sniffer):** grava uma única vez e serve para todas as 4 etapas. |
-| [`firmware/etapa1_casa/`](firmware/etapa1_casa/) e [`firmware/etapa1_hub_web/`](firmware/etapa1_hub_web/) | **Etapa 1:** falta de `return;` no Hub Web + ESP-NOW texto claro. |
-| [`firmware/etapa2_casa_aes/`](firmware/etapa2_casa_aes/) e [`firmware/etapa2_hub_web_aes/`](firmware/etapa2_hub_web_aes/) | **Etapa 2:** `return;` corrigido + ESP-NOW Unicast AES-128 (vulnerável a Replay). |
+| [`firmware/etapa1_casa/`](firmware/etapa1_casa/) e [`firmware/etapa1_hub_web/`](firmware/etapa1_hub_web/) | **Etapa 1:** ESP-NOW Broadcast em texto claro (sem confidencialidade nem autenticidade). |
+| [`firmware/etapa2_casa_aes/`](firmware/etapa2_casa_aes/) e [`firmware/etapa2_hub_web_aes/`](firmware/etapa2_hub_web_aes/) | **Etapa 2:** ESP-NOW Unicast com AES-128 (confidencialidade, mas vulnerável a Replay). |
 | [`firmware/etapa3_casa_contador/`](firmware/etapa3_casa_contador/) e [`firmware/etapa3_hub_web_contador/`](firmware/etapa3_hub_web_contador/) | **Etapa 3:** AES-128 + contador `seq` em RAM (vulnerável a Reset-to-Zero Replay). |
-| [`firmware/etapa4_casa_nonce/`](firmware/etapa4_casa_nonce/) e [`firmware/etapa4_hub_web_nonce/`](firmware/etapa4_hub_web_nonce/) | **Etapa 4:** AES-128 + Nonce aleatório desafio-resposta (seguro). |
-| [`firmware/legado_esp8266/`](firmware/legado_esp8266/) | Versão anterior completa feita para 1× NodeMCU ESP8266 em HTTP puro (mantida como legado). |
-| [`ataques/`](ataques/) | Scripts Python de apoio (`painel_ataque_grupo.py` e `cliente_admin.py`, usados com o legado e úteis para testar a Etapa 1). |
-| [`docs/2_enunciado_para_os_colegas.md`](docs/2_enunciado_para_os_colegas.md) | Enunciado de referência da dinâmica BIBIFI original. |
+| [`firmware/etapa4_casa_nonce/`](firmware/etapa4_casa_nonce/) e [`firmware/etapa4_hub_web_nonce/`](firmware/etapa4_hub_web_nonce/) | **Etapa 4:** AES-128 + Nonce aleatório desafio-resposta (seguro contra Replay e Reset). |
 
 ---
 
