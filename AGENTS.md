@@ -7,7 +7,7 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 ## 1. Regras Obrigatórias de Trabalho
 
 - **Git / GitHub:** **NUNCA** execute `git commit`, `git push`, `git merge` ou alterações em branches remotas sem autorização explícita do usuário.
-- **Interface Web (`web.h`):** **Não altere o design visual** (Neumorphism Dark/Light/Auto, contraste dos botões, sincronização de estado) salvo pedido explícito. Os 4 arquivos `firmware/etapa*_hub_web*/web.h` devem permanecer idênticos entre si e ao `firmware/legado_esp8266/1_smarthome_esqueleto_colegas/web.h`.
+- **Interface Web (`web.h`):** **Não altere o design visual** (Neumorphism Dark/Light/Auto, contraste dos botões, sincronização de estado) salvo pedido explícito. Os 4 arquivos `firmware/etapa*_hub_web*/web.h` devem permanecer idênticos entre si.
 - **Estilo de código e textos:**
   - **Zero emojis** em firmwares (`.ino`/`.h`), scripts Python, respostas HTTP/JSON, logs Serial e documentação (`.md`).
   - Evite excesso de palavras em caixa alta (grito) e dicas explícitas de vulnerabilidades no frontend/enunciado.
@@ -20,9 +20,9 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 
 - **Formato final:** demonstração em **vídeo gravado + explicação de ~10 minutos** (em vez de *live coding* dos colegas, para evitar estouro de tempo e diferenças de nível técnico).
 - **Artigo base:** *Understanding the How and the Why: Exploring Secure Development Practices through a Course Competition* (Fulton et al., ACM CCS '22 — metodologia BIBIFI: *Build It, Break It, Fix It*).
-- **Conceitos demonstrados nas 4 etapas:**
-  1. ***Mistake* (Etapa 1):** erro de fluxo de controle (falta de `return;` após negar acesso, inspirado na Equipe T6 do artigo) + tráfego ESP-NOW em Broadcast e texto claro.
-  2. ***Misunderstanding* (Etapa 2):** correção do `return;` + criptografia **AES-128** em Unicast — demonstra que confidencialidade **não** garante autenticidade nem impede **Replay Attack verbatim**.
+- **Conceitos demonstrados nas 4 etapas (foco exclusivo no protocolo ESP-NOW, sem bugs simples de código):**
+  1. ***No Implementation* (Etapa 1):** Hub Web já possui RBAC correto, mas o rádio ESP-NOW trafega em **Broadcast e texto claro** (`1 byte`) — Sniffer lê o comando aberto e faz Replay/injeção pelo ar.
+  2. ***Misunderstanding* (Etapa 2):** migração do ESP-NOW para **Unicast + AES-128** — demonstra que confidencialidade **não** garante autenticidade nem impede **Replay Attack verbatim**.
   3. ***Unintuitive* / Estado Volátil (Etapa 3):** adição de contador sequencial (`seq > ultimoSeq`) em RAM dentro do bloco AES — bloqueia Replay normal, mas é quebrado por ***Reset-to-Zero Replay*** ao reiniciar/desligar a Casa (`#1`).
   4. **Defesa Completa (Etapa 4):** **AES-128 + Nonce Aleatório (Desafio-Resposta)** com `esp_random()` (hardware), validade de 3 s e consumo imediato — imune a Replay normal **e** a reinicialização forçada.
 
@@ -31,7 +31,7 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 ## 3. Decisões de Arquitetura e o Porquê
 
 ### Por que migramos de 1× ESP8266/HTTP para 3× XIAO ESP32-C6 com Hub Web + ESP-NOW?
-- **Problema encontrado na versão HTTP pura (`legado_esp8266/`):** em Wi-Fi WPA2 (`SoftAP`), cada cliente negocia sua própria chave de sessão (**PTK**) com contador anti-replay (**PN**), além do 3-way handshake **TCP**. Por isso, um sniffer no notebook não consegue capturar nem fazer replay cego de comandos enviados do celular/outro notebook.
+- **Problema encontrado na versão anterior HTTP pura (removida do working tree; preservada no histórico do Git):** em Wi-Fi WPA2 (`SoftAP`), cada cliente negocia sua própria chave de sessão (**PTK**) com contador anti-replay (**PN**), além do 3-way handshake **TCP**. Por isso, um sniffer no notebook não consegue capturar nem fazer replay cego de comandos enviados do celular/outro notebook.
 - **Solução adotada (arquitetura em 2 saltos, como hubs IoT reais):**
   - **Salto 1 (Interface humana):** celular/PC acessa o painel web (`web.h`) hospedado na **XIAO #2 (Hub Web)** via Wi-Fi SoftAP (`SmartHome_IoT`, Canal 1, `192.168.4.1`).
   - **Salto 2 (Enlace IoT atacado):** a **XIAO #2** traduz cliques web em pacotes **ESP-NOW** no **Canal 1** para a **XIAO #1 (Casa/LEDs)**, recebendo `StatusMsg` de volta para atualizar a página web em tempo real.
@@ -52,8 +52,9 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 - O relé (`SONGLE SRD-05VDC-SL-C`) exige bobina 5V e, sem lâmpada AC ligada, é muito menos visível em sala do que os 2 LEDs na protoboard.
 - O sensor de som (`MH` com trimpot) sofre falsos disparos com ruído ambiente e não acrescenta conceito de segurança nos 10 minutos.
 
-### Por que mantivemos `firmware/legado_esp8266/` e `ataques/`?
-- Preservados a pedido do usuário como histórico/backup da versão anterior (já com multiplexação e alarme 700 ms).
+### Por que removemos erros simples de código e o legado ESP8266?
+- A pedido do professor e do usuário, removemos erros simples de programação (como a falta de `return;`) para concentrar os 10 minutos exclusivamente nas vulnerabilidades e defesas do **protocolo ESP-NOW**.
+- Os arquivos antigos da ESP8266 (`legado_esp8266/`, `ataques/`, `docs/2_enunciado_para_os_colegas.md` e `docs/circuito.*`) foram removidos do *working tree* na branch `feature/simplificar-codigo`, pois já estão preservados no histórico do Git.
 
 ---
 
@@ -93,20 +94,19 @@ Na **NodeMCU ESP8266 LoLin V3** *(antena no topo, Micro-USB embaixo — fileira 
 ### Estrutura em `firmware/`
 - `firmware/0_mostra_mac/` — utilitário para ler MAC STA (já rodado nas placas `#1` e `#2`).
 - `firmware/sniffer_espnow/` — **XIAO #3**, grava 1 vez só; oculta retornos `STATUS_CASA`/`RESP_NONCE` por padrão (`a` alterna), comandos `l`, `<n>`, `<n> xK`, `u`, `c`, `m`, `v`, `k <n>`, botão `BOOT`.
-- `firmware/etapa1_casa/` + `firmware/etapa1_hub_web/` — Etapa 1 (texto claro Broadcast + falta de `return;` no Hub `#2`).
-- `firmware/etapa2_casa_aes/` + `firmware/etapa2_hub_web_aes/` — Etapa 2 (`return;` corrigido + AES-128 Unicast, vulnerável a Replay).
+- `firmware/etapa1_casa/` + `firmware/etapa1_hub_web/` — Etapa 1 (ESP-NOW Broadcast em texto claro, RBAC do Hub corrigido).
+- `firmware/etapa2_casa_aes/` + `firmware/etapa2_hub_web_aes/` — Etapa 2 (ESP-NOW Unicast com AES-128, vulnerável a Replay verbatim).
 - `firmware/etapa3_casa_contador/` + `firmware/etapa3_hub_web_contador/` — Etapa 3 (AES-128 + `seq` em RAM, vulnerável a Reset-to-Zero).
 - `firmware/etapa4_casa_nonce/` + `firmware/etapa4_hub_web_nonce/` — Etapa 4 (AES-128 + Nonce Desafio-Resposta `esp_random()`, seguro).
-- `firmware/legado_esp8266/` — backup intacto dos 4 sketches antigos da ESP8266.
 
 ### Documentação principal
 - `README.md` — visão geral, mapa de arquivos, pinagem e instruções de gravação.
 - `docs/3_guia_do_seu_grupo_e_circuito.md` — guia completo de montagem na protoboard, alimentação com 1 USB-C, roteiro do vídeo de 10 min e cola de comandos do Sniffer.
 - `docs/1_analise_artigo_e_fundamentacao.md` — relação teórica com Fulton et al. (CCS '22).
 
-### Ponto exato onde paramos (2026-11-29)
-- **Branch ativa:** `feature/migrar-espnow`.
-- **Já concluído e validado:** todos os 10 sketches ESP32-C6 foram escritos, preenchidos com os **MACs reais** das placas `#1` e `#2` e validados via compilação e simulação end-to-end em C++ (`g++ -std=c++17 -Wall -Wextra`, 0 warnings, 0 violações de `D10==HIGH && D9==HIGH`, Etapas 1–4 passando).
+### Ponto exato onde paramos (2026-12-02)
+- **Branch ativa:** `feature/simplificar-codigo` (criada após PR #4 da `feature/migrar-espnow` na `develop`).
+- **Já concluído e validado:** legado ESP8266 removido, erro simples da falta de `return;` removido, todos os 10 sketches ESP32-C6 focados exclusivamente no protocolo ESP-NOW, preenchidos com os **MACs reais** das placas `#1` e `#2` e validados via compilação e simulação end-to-end em C++ (`g++ -std=c++17 -Wall -Wextra`, 0 warnings, 0 violações de `D10==HIGH && D9==HIGH`, Etapas 1–4 passando).
 - **Próximos passos na bancada (no Windows 11):**
   1. Instalar `esp32 by Espressif Systems` **`3.3.8`** na Arduino IDE e selecionar **`XIAO_ESP32C6`** (no Windows 11 aparece direto como porta `COMx`).
   2. Gravar `firmware/sniffer_espnow/sniffer_espnow.ino` na **XIAO #3** (uma única vez).

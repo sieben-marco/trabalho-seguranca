@@ -1,16 +1,16 @@
 /*
  * ============================================================================
- * Etapa 1 — XIAO #2 (Hub Web): Falha de Fluxo (return faltando) + Texto Claro
+ * Etapa 1 — XIAO #2 (Hub Web): ESP-NOW Broadcast em Texto Claro
  * ============================================================================
  * Placa na Arduino IDE: Seeed Studio XIAO ESP32C6 (core esp32 by Espressif 3.x)
  * Estrutura (2 arquivos na mesma pasta):
- *   - etapa1_hub_web.ino : SoftAP Wi-Fi (Canal 1), rotas HTTP e ponte ESP-NOW
+ *   - etapa1_hub_web.ino : SoftAP Wi-Fi (Canal 1), controle RBAC e ponte ESP-NOW
  *   - web.h              : Interface HTML/CSS/JS em PROGMEM (design intacto)
  *
- * Vulnerabilidades demonstradas nesta etapa:
- *   1. Mistake (Equipe T6 do artigo CCS '22): falta `return;` após negar OFF
- *      para visitante em handleControleLuz() -> dispara alarme E apaga a luz!
- *   2. ESP-NOW em Broadcast e texto claro (1 byte): Sniffer lê tudo no ar.
+ * Vulnerabilidade de protocolo demonstrada nesta etapa:
+ *   - O Hub Web já valida permissões (visitante vs. admin), mas o enlace de
+ *     rádio ESP-NOW trafega em Broadcast e texto claro (1 byte): qualquer
+ *     Sniffer no Canal 1 lê os comandos no ar e executa Replay/injeção.
  * ============================================================================
  */
 
@@ -116,14 +116,13 @@ static void drenarFilaEspNow() {
 static void registrarAlertaSeguranca(const String& motivo) {
   alarmeAtivo = true;
   enviarComandoEspNow(CMD_ALARME);
-  ultimoEventoLog = "[Alerta] " + motivo;
+  ultimoEventoLog = "[Bloqueado] " + motivo;
   Serial.println(ultimoEventoLog);
   server.send(403, "application/json", "{\"status\":\"acesso_negado\",\"mensagem\":\"" + motivo + "\"}");
-  server.client().stop();
 }
 
 // ============================================================================
-// Controlador da luz (rota /luz) — Etapa 1 com bug de fluxo (falta return;)
+// Controlador da luz (rota /luz) — Etapa 1 (RBAC no Hub; ESP-NOW texto claro)
 // ============================================================================
 static void handleControleLuz() {
   String acao  = server.arg("acao");
@@ -141,24 +140,20 @@ static void handleControleLuz() {
 
   if (acao == "OFF") {
     if (user != ADMIN_USER) {
-      // ERRO PROPOSITAL (Mistake — Equipe T6 do artigo CCS '22):
-      // dispara o alerta e devolve HTTP 403, mas esquece o `return;`!
       registrarAlertaSeguranca("Acesso negado: perfil [" + user + "] não pode apagar a luz.");
-    } else {
-      String tokenEsperado = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
-      if (token == "" || token != tokenEsperado) {
-        registrarAlertaSeguranca("Token inválido para o comando OFF.");
-        return;
-      }
+      return;
     }
 
-    delay(20);
+    String tokenEsperado = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
+    if (token == "" || token != tokenEsperado) {
+      registrarAlertaSeguranca("Token inválido para o comando OFF.");
+      return;
+    }
+
     enviarComandoEspNow(CMD_OFF);
     luzAcesa = false;
-    ultimoEventoLog = "Luz apagada por [" + (user != "" ? user : "visitante") + "]";
+    ultimoEventoLog = "Luz apagada (ESP-NOW texto claro).";
     Serial.println("[Ação] " + ultimoEventoLog);
-
-    if (!server.client().connected()) return;
     server.send(200, "application/json", "{\"status\":\"ok\",\"luz\":\"apagada\",\"msg\":\"" + ultimoEventoLog + "\"}");
     return;
   }
@@ -170,10 +165,7 @@ static void handleAdminLogin() {
   String u = server.arg("usuario");
   String s = server.arg("senha");
   if (u == ADMIN_USER && s == SENHA_ADMIN) {
-    if (alarmeAtivo) {
-      alarmeAtivo = false;
-      ultimoEventoLog = "Alarme silenciado após login do administrador.";
-    }
+    alarmeAtivo = false;
     enviarComandoEspNow(CMD_SILENCIAR);
     String token = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
     server.send(200, "application/json", "{\"ok\":true,\"token\":\"" + token + "\"}");

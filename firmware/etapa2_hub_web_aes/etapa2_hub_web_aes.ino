@@ -1,16 +1,17 @@
 /*
  * ============================================================================
- * Etapa 2 — XIAO #2 (Hub Web): return Corrigido + ESP-NOW Unicast AES-128
+ * Etapa 2 — XIAO #2 (Hub Web): ESP-NOW Unicast com AES-128
  * ============================================================================
  * Placa na Arduino IDE: Seeed Studio XIAO ESP32C6 (core esp32 by Espressif 3.x)
  * Estrutura (2 arquivos na mesma pasta):
- *   - etapa2_hub_web_aes.ino : SoftAP Wi-Fi (Canal 1), RBAC corrigido + AES-128
+ *   - etapa2_hub_web_aes.ino : SoftAP Wi-Fi (Canal 1), RBAC + ESP-NOW AES-128
  *   - web.h                  : Interface HTML/CSS/JS em PROGMEM (design intacto)
  *
- * Correção da Etapa 1 -> 2:
- *   - Adicionado `return;` no bloqueio de visitante em handleControleLuz().
- *   - Rádio ESP-NOW agora é Unicast (para CASA_MAC) e cifrado em AES-128.
- *   - Continua vulnerável a Replay Attack (Etapa 3 adiciona contador; Etapa 4 Nonce).
+ * Evolução da Etapa 1 -> 2:
+ *   - Rádio ESP-NOW passa de Broadcast em texto claro para Unicast (CASA_MAC)
+ *     cifrado em AES-128 com assinatura interna "SH26".
+ *   - Continua vulnerável a Replay Attack verbatim (Etapa 3 adiciona contador;
+ *     Etapa 4 adiciona Nonce aleatório Desafio-Resposta).
  * ============================================================================
  */
 
@@ -169,7 +170,7 @@ static void handleControleLuz() {
   if (acao == "OFF") {
     if (user != ADMIN_USER) {
       registrarAlertaSeguranca("Acesso negado: perfil [" + user + "] não pode apagar a luz.");
-      return; // CORRIGIDO na Etapa 2!
+      return;
     }
 
     String tokenEsperado = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
@@ -193,10 +194,7 @@ static void handleAdminLogin() {
   String u = server.arg("usuario");
   String s = server.arg("senha");
   if (u == ADMIN_USER && s == SENHA_ADMIN) {
-    if (alarmeAtivo) {
-      alarmeAtivo = false;
-      ultimoEventoLog = "Alarme silenciado após login do administrador.";
-    }
+    alarmeAtivo = false;
     enviarComandoEspNow(CMD_SILENCIAR);
     String token = gerarTokenMD5(ADMIN_USER, SENHA_ADMIN, "OFF");
     server.send(200, "application/json", "{\"ok\":true,\"token\":\"" + token + "\"}");
@@ -251,7 +249,7 @@ void setup() {
   server.begin();
 
   Serial.println("\n----------------------------------------------------");
-  Serial.println("[Etapa 2 - Hub Web] Iniciado (return corrigido + ESP-NOW Unicast AES-128)");
+  Serial.println("[Etapa 2 - Hub Web] Iniciado (ESP-NOW Unicast AES-128)");
   Serial.print("Wi-Fi SSID: "); Serial.println(AP_SSID);
   Serial.print("Painel Web: http://"); Serial.println(WiFi.softAPIP());
   Serial.println("----------------------------------------------------");

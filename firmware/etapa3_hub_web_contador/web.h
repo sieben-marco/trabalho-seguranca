@@ -66,11 +66,12 @@ const char CONVIDADO_HTML[] PROGMEM = R"rawliteral(
       --ok: #22c55e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       padding: 24px 16px;
@@ -210,7 +211,7 @@ const char CONVIDADO_HTML[] PROGMEM = R"rawliteral(
       left: 50%;
       bottom: 24px;
       transform: translate(-50%, 16px);
-      max-width: calc(100vw - 32px);
+      max-width: calc(100dvw - 32px);
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -231,6 +232,11 @@ const char CONVIDADO_HTML[] PROGMEM = R"rawliteral(
     .toast.ok .toast-dot  { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .toast.err .toast-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
     .desc { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    @media (max-height: 700px) {
+      body { padding: 14px 16px; }
+      .wrap { gap: 14px; }
+      .card { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -428,11 +434,12 @@ const char ADMIN_HTML[] PROGMEM = R"rawliteral(
       --ok: #22c55e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       padding: 24px 16px;
@@ -603,7 +610,7 @@ const char ADMIN_HTML[] PROGMEM = R"rawliteral(
       left: 50%;
       bottom: 24px;
       transform: translate(-50%, 16px);
-      max-width: calc(100vw - 32px);
+      max-width: calc(100dvw - 32px);
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -625,6 +632,11 @@ const char ADMIN_HTML[] PROGMEM = R"rawliteral(
     .toast.err .toast-dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
     .hidden { display: none; }
     .spacer { margin-top: 12px; }
+    @media (max-height: 700px) {
+      body { padding: 14px 16px; }
+      .wrap { gap: 14px; }
+      .card { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -657,7 +669,7 @@ const char ADMIN_HTML[] PROGMEM = R"rawliteral(
       <h2>Autenticação</h2>
       <form id="loginForm">
         <label for="u">Usuário</label>
-        <input id="u" name="usuario" type="text" autocomplete="username" placeholder="Digite o nome do usuário administrador" required>
+        <input id="u" name="usuario" type="text" autocomplete="username" placeholder="Digite o superusuário" required>
         <label for="s">Senha</label>
         <input id="s" name="senha" type="password" autocomplete="current-password" placeholder="Digite a senha" required>
         <button type="submit" class="btn btn-primary" id="btnEntrar">Entrar</button>
