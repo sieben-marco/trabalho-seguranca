@@ -1,6 +1,6 @@
-# Guia do Grupo: Circuito, Alimentação e Roteiro das 4 Etapas (10 Minutos)
+# Guia do Grupo: Circuito, Alimentação e Roteiro das 4 Etapas
 
-Este documento é o manual prático completo para montar as **3 placas Seeed Studio XIAO ESP32-C6** na protoboard (incluindo o esquema de alimentação usando apenas **1 cabo USB-C + 1 cabo Micro-USB**), gravar os firmwares e conduzir a gravação/apresentação de **10 minutos**.
+Este documento reúne a montagem prática das **3 placas Seeed Studio XIAO ESP32-C6** na protoboard (incluindo alimentação com **1 cabo USB-C + 1 cabo Micro-USB**), a gravação dos firmwares e o roteiro da demonstração prática ao vivo.
 
 ---
 
@@ -46,11 +46,11 @@ Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada 
 > 3. **NUNCA conecte o cabo USB-C na XIAO #1 ou na XIAO #2 enquanto o jumper de `VBUS` estiver plugado na protoboard!** Desconecte sempre o fio `VBUS` (ou retire a XIAO da protoboard) antes de conectá-la ao notebook para gravar um sketch.
 
 > [!TIP]
-> **Dica para o vídeo (Etapas 3 e 4):** para demonstrar o corte de energia/reinicialização da **Casa (`XIAO #1`)** sem derrubar o Hub (`XIAO #2`) nem o Sniffer (`XIAO #3`), basta desconectar e reconectar o jumper **`VBUS`** da XIAO #1 (ou apertar o botão físico `R` nela)!
+> **Dica para a demonstração (Etapas 3 e 4):** para simular o corte de energia/reinicialização da **Casa (`XIAO #1`)** sem derrubar o Hub (`XIAO #2`) nem o Sniffer (`XIAO #3`), basta desconectar e reconectar o jumper **`VBUS`** da XIAO #1 (ou apertar o botão físico `R` nela).
 
 ---
 
-## 2. Preparação Única Antes de Gravar o Vídeo
+## 2. Preparação Única Antes da Demonstração
 
 1. Na Arduino IDE, confirme o pacote **`esp32 by Espressif Systems` (3.x)** e selecione a placa **`Seeed Studio XIAO ESP32C6`**.
 2. **Descubra os MACs** (uma placa por vez no cabo USB-C, sem `VBUS` externo):
@@ -64,54 +64,56 @@ Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada 
 
 ---
 
-## 3. Roteiro do Vídeo / Apresentação (Total: ~10 Minutos)
+## 3. Roteiro da Demonstração Prática (Execução + Evolução do Código)
+
+Para mostrar a evolução do código ao vivo em cada etapa, use `Ctrl+F` por `>>> [` nos arquivos `.ino` (os blocos de segurança adicionados em cada etapa estão delimitados com comentários de início e fim).
 
 Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 - **SSID:** `SmartHome_IoT` | **Senha:** `12345678`
 - **Convidado:** `http://192.168.4.1/`
 - **Admin:** `http://192.168.4.1/admin` *(usuário `admin`, senha `123`)*
 
-### Etapa 1 — ESP-NOW Broadcast em Texto Claro (~1,5 min)
+### Etapa 1 — ESP-NOW Broadcast em Texto Claro
 - **Sketches:** `etapa1_casa` (XIAO #1) + `etapa1_hub_web` (XIAO #2).
 - **O que mostrar:**
   1. Mostre a página de Convidado (`/`) e mostre que o Hub Web bloqueia tentativas sem permissão de admin (disparando o LED Vermelho piscante a 700 ms, sem apagar o LED Azul).
   2. Faça login no celular em `/admin` (`admin` / `123`), clique em **Apagar Luz** e depois em **Ligar Luz**.
-  3. Olhe o terminal do Sniffer (`XIAO #3`): todos os comandos trafegam em **Broadcast e texto claro** (`BCAST 1B APAGAR (OFF) 44` / `LIGAR (ON) 4c`). Qualquer dispositivo no Canal 1 lê tudo!
-  4. **O Ataque:** no Monitor Serial do Sniffer, digite o número do pacote `APAGAR (OFF)` + Enter → **o LED Azul apaga** e a página web no celular atualiza sozinha para `"Luz apagada"`, mesmo sem conhecer a senha do `admin`!
+  3. Olhe o terminal do Sniffer (`XIAO #3`): todos os comandos trafegam em **Broadcast e texto claro** (`BCAST 1B APAGAR (OFF) 44` / `LIGAR (ON) 4c`). Qualquer dispositivo no Canal 1 lê tudo.
+  4. **O Ataque:** no Monitor Serial do Sniffer, digite o número do pacote `APAGAR (OFF)` + Enter → **o LED Azul apaga** e a página web no celular atualiza sozinha para `"Luz apagada"`, mesmo sem conhecer a senha do `admin`.
   5. **Lição:** proteger apenas a aplicação web não protege o enlace sem fio IoT — sem criptografia nem autenticidade no protocolo ESP-NOW (*No Implementation*), confidencialidade e integridade ficam completamente abertas.
 
-### Etapa 2 — ESP-NOW Unicast com Criptografia AES-128 (~2 min)
-- **Sketches:** `etapa2_casa_aes` (XIAO #1) + `etapa2_hub_web_aes` (XIAO #2). *(Lembre de desconectar `VBUS` antes de gravar!)*
+### Etapa 2 — ESP-NOW Unicast com Criptografia AES-128
+- **Sketches:** `etapa2_casa_aes` (XIAO #1) + `etapa2_hub_web_aes` (XIAO #2). *(Lembre de desconectar `VBUS` antes de gravar.)*
 - **O que mostrar:**
   1. No Sniffer, digite `c` + Enter para limpar o histórico.
   2. Pelo celular em `/admin`, clique em **Apagar Luz** e depois em **Ligar Luz**.
-  3. Olhe o terminal do Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue mais ler o comando**, e pacotes forjados/em texto claro são rejeitados pela Casa!
+  3. Olhe o terminal do Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue mais ler o comando**, e pacotes forjados/em texto claro são rejeitados pela Casa.
   4. **O Ataque (Replay Verbatim):** digite no Monitor Serial do Sniffer o número do pacote correspondente ao *Apagar Luz* (ex.: `1` + Enter).
-  5. **Resultado:** mesmo sem entender o conteúdo cifrado, a Casa (`XIAO #1`) decifra os bytes reenviados e **APAGA o LED Azul** — e a tela do celular atualiza sozinha para `"Luz apagada"`!
+  5. **Resultado:** mesmo sem entender o conteúdo cifrado, a Casa (`XIAO #1`) decifra os bytes reenviados e **apaga o LED Azul** — e a tela do celular atualiza sozinha para `"Luz apagada"`.
   6. **Lição:** criptografia dá **confidencialidade**, mas **não** impede Replay (*Misunderstanding*).
 
-### Etapa 3 — AES-128 + Contador Sequencial em RAM (~2,5 min)
+### Etapa 3 — AES-128 + Contador Sequencial em RAM
 - **Sketches:** `etapa3_casa_contador` (XIAO #1) + `etapa3_hub_web_contador` (XIAO #2).
 - **O que mostrar:**
   1. No Sniffer, digite `c` + Enter para limpar o histórico.
   2. Pelo celular (`/admin`), clique em **Apagar Luz** (`seq` menor) e depois em **Ligar Luz** (`seq` maior).
   3. No Sniffer, tente dar **Replay** no pacote do *Apagar Luz* (ex.: `1` + Enter):
-     - **Resultado 1:** **BLOQUEADO!** A Casa vê `seq <= ultimoSeq`, mantém o **LED Azul aceso** e dispara o **LED Vermelho piscando (700 ms)**!
-  4. **A Reviravolta (*Reset-to-Zero Replay*):** na frente da câmera, **puxe e recoloque o jumper `VBUS` (ou aperte RESET)** da **XIAO #1 (Casa)**! Ela religa com LED Azul aceso e `ultimoSeq = 0` na RAM.
+     - **Resultado 1:** **Bloqueado.** A Casa vê `seq <= ultimoSeq`, mantém o **LED Azul aceso** e dispara o **LED Vermelho piscando (700 ms)**.
+  4. **A Reviravolta (*Reset-to-Zero Replay*):** desconecte e reconecte o jumper **`VBUS`** (ou aperte o botão `R`) da **XIAO #1 (Casa)**. Ela religa com LED Azul aceso e `ultimoSeq = 0` na RAM.
   5. No Sniffer, digite novamente o **mesmo número de pacote** (ex.: `1` + Enter):
-     - **Resultado 2:** como `seq > 0`, a Casa **ACEITA o Replay antigo e APAGA o LED Azul!**
+     - **Resultado 2:** como `seq > 0`, a Casa **aceita o Replay antigo e apaga o LED Azul**.
   6. **Lição:** contador em memória volátil falha sob queda de energia ou reinício forçado (*Unintuitive* / estado volátil).
 
-### Etapa 4 — AES-128 + Nonce Aleatório Desafio-Resposta (~2 min)
+### Etapa 4 — AES-128 + Nonce Aleatório Desafio-Resposta
 - **Sketches:** `etapa4_casa_nonce` (XIAO #1) + `etapa4_hub_web_nonce` (XIAO #2).
 - **O que mostrar:**
   1. No Sniffer, limpe o histórico (`c` + Enter).
   2. Pelo celular (`/admin`), clique em **Apagar Luz** e depois em **Ligar Luz**. No Sniffer aparecem `REQ_NONCE` (`?`) seguido do bloco de `16B ? (cifrado AES)`.
-  3. Tente dar **Replay** no bloco cifrado do *Apagar Luz* → **BLOQUEADO!** (o Nonce já foi queimado; LED Vermelho pisca a 700 ms).
-  4. Agora **puxe e recoloque o jumper `VBUS` (ou aperte RESET)** da **XIAO #1 (Casa)** novamente!
-  5. Tente o **mesmo Replay** no Sniffer → **CONTINUA BLOQUEADO!** Ao religar, `nonceAtivo` nasce `false` e qualquer novo desafio é sorteado por hardware via `esp_random()`. O **LED Vermelho** dispara piscando (700 ms) e **só para quando o Admin faz login válido** em `/admin`!
+  3. Tente dar **Replay** no bloco cifrado do *Apagar Luz* → **Bloqueado** (o Nonce já foi queimado; LED Vermelho pisca a 700 ms).
+  4. Agora desconecte e reconecte o jumper **`VBUS`** (ou aperte o botão `R`) da **XIAO #1 (Casa)** novamente.
+  5. Tente o **mesmo Replay** no Sniffer → **Continua bloqueado.** Ao religar, `nonceAtivo` nasce `false` e qualquer novo desafio é sorteado por hardware via `esp_random()`. O **LED Vermelho** dispara piscando (700 ms) e **só para quando o Admin faz login válido** em `/admin`.
 
-### Fechamento Teórico (~2 min)
+### Fechamento Teórico
 - Conecte os 4 passos com a taxonomia do artigo de Fulton et al. (CCS '22):
   - **Etapa 1** = *No Implementation* (rádio ESP-NOW aberto em Broadcast e texto claro);
   - **Etapa 2** = *Misunderstanding* (achar que criptografia AES sozinha impede reenvio);
@@ -128,7 +130,7 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 | `<n>` | Faz **Replay verbatim** do pacote `#n` (ex.: `1`) |
 | `<n> x3` | Repete o pacote `#n` três vezes |
 | `u` | Repete o último pacote capturado *(mesmo efeito do botão físico `BOOT`)* |
-| `c` | Limpa o histórico (útil entre uma etapa e outra no vídeo) |
+| `c` | Limpa o histórico (útil entre uma etapa e outra) |
 | `a` | Mostra/oculta pacotes de retorno (`STATUS_CASA` e `RESP_NONCE`) |
 | `m` | Pausa/retoma a impressão ao vivo |
 | `v` / `k <n>` | Varre canais 1–13 / muda o canal do rádio |
