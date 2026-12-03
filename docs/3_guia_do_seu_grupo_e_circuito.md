@@ -20,7 +20,7 @@ Na XIAO ESP32-C6 (lado esquerdo visto pelo verso, onde ficam `VBUS`, `GND`, `3V3
 
 ### 1.2. Alimentação das 3 Placas com Apenas 1 Cabo USB-C (Usando a ESP8266 como Fonte 5V)
 
-Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada ao notebook pelo único **cabo USB-C** para exibir o Monitor Serial, usamos a **NodeMCU ESP8266 LoLin V3** ligada no cabo **Micro-USB** exclusivamente como derivação de **5V** para alimentar a **XIAO #1** e a **XIAO #2**:
+Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada ao notebook pelo único **cabo USB-C** para exibir o **Monitor Serial da Arduino IDE**, usamos a **NodeMCU ESP8266 LoLin V3** ligada no cabo **Micro-USB** exclusivamente como derivação de **5V** para alimentar a **XIAO #1** e a **XIAO #2**:
 
 ```text
 [Notebook ou Carregador 5V] ──Micro-USB──▶ [NodeMCU ESP8266 LoLin V3]
@@ -28,7 +28,7 @@ Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada 
                                              ├── VU (3º pino esq., 5V) ──▶ barramento (+) ──▶ VBUS da XIAO #1 e VBUS da XIAO #2
                                              └── G  (2º pino esq., GND) ─▶ barramento (-) ──▶ GND da XIAO #1 e GND da XIAO #2
 
-[Notebook] ──Cabo USB-C (único)──▶ [XIAO #3 Sniffer (sem pinos)] ── Monitor Serial 115200 baud
+[Notebook] ──Cabo USB-C (único)──▶ [XIAO #3 Sniffer (sem pinos)] ── Monitor Serial da Arduino IDE (115200 baud)
 ```
 
 **Conferência dos pinos na NodeMCU ESP8266 LoLin V3** *(com a antena no topo e o Micro-USB embaixo — todos na fileira esquerda, a do `A0`)*:
@@ -60,7 +60,7 @@ Como a **XIAO #3 (Sniffer)** não possui pinagem soldada e precisa ficar ligada 
    - `HUB_MAC[6]` em `etapa2_casa_aes.ino`, `etapa3_casa_contador.ino` e `etapa4_casa_nonce.ino`.
    - `CASA_MAC[6]` em `etapa2_hub_web_aes.ino`, `etapa3_hub_web_contador.ino` e `etapa4_hub_web_nonce.ino`.
    *(A Etapa 1 usa Broadcast e não precisa editar MAC.)*
-4. **Grave o Sniffer uma única vez:** suba `firmware/sniffer_espnow/sniffer_espnow.ino` na **XIAO #3** (a sem pinos) e deixe-a conectada no cabo USB-C com o Monitor Serial aberto em `115200 baud`. Ela não precisa mais ser regravada em nenhuma etapa!
+4. **Grave o Sniffer uma única vez:** suba `firmware/sniffer_espnow/sniffer_espnow.ino` na **XIAO #3** (a sem pinos) e deixe-a conectada no cabo USB-C com o **Monitor Serial da Arduino IDE** aberto em `115200 baud` e fim de linha em **Nova linha (Newline)** ou **Ambos NL & CR**. Ela não precisa mais ser regravada em nenhuma etapa.
 
 ---
 
@@ -78,8 +78,8 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 - **O que mostrar:**
   1. Mostre a página de Convidado (`/`) e mostre que o Hub Web bloqueia tentativas sem permissão de admin (disparando o LED Vermelho piscante a 700 ms, sem apagar o LED Azul).
   2. Faça login no celular em `/admin` (`admin` / `123`), clique em **Apagar Luz** e depois em **Ligar Luz**.
-  3. Olhe o terminal do Sniffer (`XIAO #3`): todos os comandos trafegam em **Broadcast e texto claro** (`BCAST 1B APAGAR (OFF) 44` / `LIGAR (ON) 4c`). Qualquer dispositivo no Canal 1 lê tudo.
-  4. **O Ataque:** no Monitor Serial do Sniffer, digite o número do pacote `APAGAR (OFF)` + Enter → **o LED Azul apaga** e a página web no celular atualiza sozinha para `"Luz apagada"`, mesmo sem conhecer a senha do `admin`.
+  3. Olhe o **Monitor Serial da Arduino IDE** conectado ao Sniffer (`XIAO #3`): todos os comandos trafegam em **Broadcast e texto claro** (`BCAST 1B APAGAR (OFF) 44` / `LIGAR (ON) 4c`). Qualquer dispositivo no Canal 1 lê tudo.
+  4. **O Ataque:** no campo de envio do Monitor Serial da Arduino IDE, digite o número do pacote `APAGAR (OFF)` + Enter → **o LED Azul apaga** e a página web no celular atualiza sozinha para `"Luz apagada"`, mesmo sem conhecer a senha do `admin`.
   5. **Lição:** proteger apenas a aplicação web não protege o enlace sem fio IoT — sem criptografia nem autenticidade no protocolo ESP-NOW (*No Implementation*), confidencialidade e integridade ficam completamente abertas.
 
 ### Etapa 2 — ESP-NOW Unicast com Criptografia AES-128
@@ -87,8 +87,8 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 - **O que mostrar:**
   1. No Sniffer, digite `c` + Enter para limpar o histórico.
   2. Pelo celular em `/admin`, clique em **Apagar Luz** e depois em **Ligar Luz**.
-  3. Olhe o terminal do Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue mais ler o comando**, e pacotes forjados/em texto claro são rejeitados pela Casa.
-  4. **O Ataque (Replay Verbatim):** digite no Monitor Serial do Sniffer o número do pacote correspondente ao *Apagar Luz* (ex.: `1` + Enter).
+  3. Olhe o **Monitor Serial da Arduino IDE** conectado ao Sniffer (`XIAO #3`): agora aparece `UNI -> ... 16B ? (cifrado AES) 3fa1c9...`. **O Sniffer não consegue mais ler o comando**, e pacotes forjados/em texto claro são rejeitados pela Casa.
+  4. **O Ataque (Replay Verbatim):** digite no Monitor Serial da Arduino IDE o número do pacote correspondente ao *Apagar Luz* (ex.: `1` + Enter).
   5. **Resultado:** mesmo sem entender o conteúdo cifrado, a Casa (`XIAO #1`) decifra os bytes reenviados e **apaga o LED Azul** — e a tela do celular atualiza sozinha para `"Luz apagada"`.
   6. **Lição:** criptografia dá **confidencialidade**, mas **não** impede Replay (*Misunderstanding*).
 
@@ -122,7 +122,9 @@ Conecte o celular (ou notebook) no Wi-Fi criado pela XIAO #2:
 
 ---
 
-## 4. Cola Rápida de Comandos do Sniffer (`XIAO #3` — 115200 baud)
+## 4. Cola Rápida de Comandos do Sniffer (`XIAO #3` — Monitor Serial da Arduino IDE, 115200 baud)
+
+> Digite o comando no campo superior do **Monitor Serial da Arduino IDE** (configurado em `115200 baud`, fim de linha **Nova linha / Newline** ou **Ambos NL & CR**) e tecle Enter.
 
 | Comando | Ação |
 | :--- | :--- |
