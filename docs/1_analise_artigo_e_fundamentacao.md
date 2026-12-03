@@ -57,7 +57,7 @@ Os autores identificaram **145 vulnerabilidades únicas** durante a fase *Build*
 
 ---
 
-## 3. Como a Nossa Demonstração de ~10 Minutos Reproduz o Artigo
+## 3. Como a Nossa Demonstração Prática Reproduz o Artigo
 
 Adaptamos o cenário do artigo (**Controlador IoT de Casa Inteligente**) para **3 placas Seeed Studio XIAO ESP32-C6** comunicando por **ESP-NOW** em **4 etapas progressivas**, mantendo uma interface web (`web.h`) no Hub (`XIAO #2`) para o controle por celular/navegador e um Sniffer em modo monitor (`XIAO #3`) ouvindo o rádio no ar:
 

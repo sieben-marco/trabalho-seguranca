@@ -1,6 +1,6 @@
 # Smart Home IoT: Segurança em 4 Etapas com 3× XIAO ESP32-C6 e ESP-NOW
 
-Demonstração prática (~10 minutos em vídeo + explicação) baseada no artigo [*Understanding the How and the Why: Exploring Secure Development Practices through a Course Competition*](docs/Understanding%20the%20How%20and%20the%20Why%20-%20Exploring%20Secure%20Development%20Practices%20through%20a%20Course%20Competition.pdf) (Fulton et al., ACM CCS '22) e na metodologia **BIBIFI (*Build It, Break It, Fix It*)**, construída com **3 placas Seeed Studio XIAO ESP32-C6** comunicando via **ESP-NOW**.
+Demonstração prática baseada no artigo [*Understanding the How and the Why: Exploring Secure Development Practices through a Course Competition*](docs/Understanding%20the%20How%20and%20the%20Why%20-%20Exploring%20Secure%20Development%20Practices%20through%20a%20Course%20Competition.pdf) (Fulton et al., ACM CCS '22) e na metodologia **BIBIFI (*Build It, Break It, Fix It*)**, construída com **3 placas Seeed Studio XIAO ESP32-C6** comunicando via **ESP-NOW**.
 
 ---
 
@@ -32,7 +32,7 @@ Demonstração prática (~10 minutos em vídeo + explicação) baseada no artigo
 
 | Pasta / Arquivo | Função |
 | :--- | :--- |
-| [`docs/3_guia_do_seu_grupo_e_circuito.md`](docs/3_guia_do_seu_grupo_e_circuito.md) | Guia prático completo: pinagem na protoboard, alimentação com 1 cabo USB-C, comandos do Sniffer e roteiro minuto a minuto das 4 etapas. |
+| [`docs/3_guia_do_seu_grupo_e_circuito.md`](docs/3_guia_do_seu_grupo_e_circuito.md) | Guia prático completo: pinagem na protoboard, alimentação com 1 cabo USB-C, comandos do Sniffer e roteiro das 4 etapas. |
 | [`docs/1_analise_artigo_e_fundamentacao.md`](docs/1_analise_artigo_e_fundamentacao.md) | Análise das RQs do artigo (Fulton et al., CCS '22) e conexão teórica com as 4 etapas em ESP-NOW. |
 | [`firmware/0_mostra_mac/`](firmware/0_mostra_mac/) | Utilitário para ler o endereço MAC STA da XIAO #1 e da XIAO #2 já formatado para colar no código. |
 | [`firmware/sniffer_espnow/`](firmware/sniffer_espnow/) | **XIAO #3 (Sniffer):** grava uma única vez e serve para todas as 4 etapas. |
