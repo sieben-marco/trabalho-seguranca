@@ -18,7 +18,7 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 
 ## 2. Objetivo do Projeto e Base Teórica
 
-- **Formato final:** demonstração em **vídeo gravado + explicação de ~10 minutos** (em vez de *live coding* dos colegas, para evitar estouro de tempo e diferenças de nível técnico).
+- **Formato final:** demonstração prática informal ao vivo (execução na bancada + exibição da evolução do código nos `.ino` com marcadores `>>> [`), sem vídeo gravado.
 - **Artigo base:** *Understanding the How and the Why: Exploring Secure Development Practices through a Course Competition* (Fulton et al., ACM CCS '22 — metodologia BIBIFI: *Build It, Break It, Fix It*).
 - **Conceitos demonstrados nas 4 etapas (foco exclusivo no protocolo ESP-NOW, sem bugs simples de código):**
   1. ***No Implementation* (Etapa 1):** Hub Web já possui RBAC correto, mas o rádio ESP-NOW trafega em **Broadcast e texto claro** (`1 byte`) — Sniffer lê o comando aberto e faz Replay/injeção pelo ar.
@@ -39,10 +39,10 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 
 ### Por que tudo em `.ino` (C++/Arduino) em vez de MicroPython?
 - No projeto de referência do professor (`/home/marco/dev/testes/tufts/ciberseguranca-robotica/`), o próprio sniffer precisou ser escrito em C++/Arduino porque o MicroPython não expõe o modo promíscuo do Wi-Fi (`esp_wifi_set_promiscuous`).
-- Como nosso projeto não usa motor BLE LEGO nem leitor NFC, manter todas as 3 placas em `.ino` unifica a toolchain na Arduino IDE (sem `mpremote`/UiFlow2) e mantém código limpo por etapa para mostrar no vídeo.
+- Como nosso projeto não usa motor BLE LEGO nem leitor NFC, manter todas as 3 placas em `.ino` unifica a toolchain na Arduino IDE (sem `mpremote`/UiFlow2) e mantém código limpo por etapa para exibir ao vivo.
 
 ### Por que 4 etapas separadas em pastas (e não `#define` único)?
-- O usuário preferiu subir o código específico de cada etapa na hora de gravar o vídeo, tornando mais claro comparar os arquivos e exibir a evolução sem poluição de `#ifdef`.
+- O usuário preferiu subir o código específico de cada etapa na demonstração, tornando mais claro comparar os arquivos e exibir a evolução sem poluição de `#ifdef`.
 
 ### Por que multiplexação dos LEDs (125 Hz) e alarme intermitente de 700 ms?
 - **Multiplexação (1 resistor compartilhado):** com 1 resistor no catodo comum, ligar LED Azul ($V_f \approx 2{,}9\text{V}$) e Vermelho ($V_f \approx 1{,}9\text{V}$) simultaneamente faz o Vermelho "roubar" a corrente e apagar o Azul. Solução: `Ticker` a `2 ms/slot` (`4 slots = 8 ms = 125 Hz`), regra *break-before-make* (nunca `D10` e `D9` em `HIGH` juntos) com rateio **75% Azul / 25% Vermelho** durante sobreposição para equilibrar brilho.
@@ -50,10 +50,10 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 
 ### Por que não usamos o Relé 5V nem o Sensor de Som?
 - O relé (`SONGLE SRD-05VDC-SL-C`) exige bobina 5V e, sem lâmpada AC ligada, é muito menos visível em sala do que os 2 LEDs na protoboard.
-- O sensor de som (`MH` com trimpot) sofre falsos disparos com ruído ambiente e não acrescenta conceito de segurança nos 10 minutos.
+- O sensor de som (`MH` com trimpot) sofre falsos disparos com ruído ambiente e não acrescenta conceito de segurança à demonstração.
 
 ### Por que removemos erros simples de código e o legado ESP8266?
-- A pedido do professor e do usuário, removemos erros simples de programação (como a falta de `return;`) para concentrar os 10 minutos exclusivamente nas vulnerabilidades e defesas do **protocolo ESP-NOW**.
+- A pedido do professor e do usuário, removemos erros simples de programação (como a falta de `return;`) para concentrar a demonstração exclusivamente nas vulnerabilidades e defesas do **protocolo ESP-NOW**.
 - Os arquivos antigos da ESP8266 (`legado_esp8266/`, `ataques/`, `docs/2_enunciado_para_os_colegas.md` e `docs/circuito.*`) foram removidos do *working tree* na branch `feature/simplificar-codigo`, pois já estão preservados no histórico do Git.
 
 ---
@@ -101,14 +101,13 @@ Na **NodeMCU ESP8266 LoLin V3** *(antena no topo, Micro-USB embaixo — fileira 
 
 ### Documentação principal
 - `README.md` — visão geral, mapa de arquivos, pinagem e instruções de gravação.
-- `docs/3_guia_do_seu_grupo_e_circuito.md` — guia completo de montagem na protoboard, alimentação com 1 USB-C, roteiro do vídeo de 10 min e cola de comandos do Sniffer.
+- `docs/3_guia_do_seu_grupo_e_circuito.md` — guia completo de montagem na protoboard, alimentação com 1 USB-C, roteiro da demonstração prática e cola de comandos do Sniffer.
 - `docs/1_analise_artigo_e_fundamentacao.md` — relação teórica com Fulton et al. (CCS '22).
 
 ### Ponto exato onde paramos (2026-12-02)
-- **Branch ativa:** `feature/simplificar-codigo` (criada após PR #4 da `feature/migrar-espnow` na `develop`).
-- **Já concluído e validado:** legado ESP8266 removido, erro simples da falta de `return;` removido, todos os 10 sketches ESP32-C6 focados exclusivamente no protocolo ESP-NOW, preenchidos com os **MACs reais** das placas `#1` e `#2` e validados via compilação e simulação end-to-end em C++ (`g++ -std=c++17 -Wall -Wextra`, 0 warnings, 0 violações de `D10==HIGH && D9==HIGH`, Etapas 1–4 passando).
+- **Branch ativa:** `feature/marcar-evolucao-seguranca` (criada a partir da `develop` após PR #5).
+- **Já concluído e validado:** legado ESP8266 removido, erro simples da falta de `return;` removido, painel web ajustado (placeholder `"Digite o superusuário"`, fix de scroll mobile `100dvh`, preservação do último evento ao silenciar alarme), delimitadores `>>> [` / `<<< [` da evolução de segurança adicionados nos 8 `.ino` (Etapas 1–4), todos os sketches com os **MACs reais** das placas `#1` e `#2` e validados via compilação e simulação end-to-end em C++ (`g++ -std=c++17 -Wall -Wextra`, 0 warnings, 0 violações de `D10==HIGH && D9==HIGH`, Etapas 1–4 passando).
 - **Próximos passos na bancada (no Windows 11):**
   1. Instalar `esp32 by Espressif Systems` **`3.3.8`** na Arduino IDE e selecionar **`XIAO_ESP32C6`** (no Windows 11 aparece direto como porta `COMx`).
   2. Gravar `firmware/sniffer_espnow/sniffer_espnow.ino` na **XIAO #3** (uma única vez).
   3. Gravar e testar em sequência as **Etapas 1, 2, 3 e 4** nas **XIAO #1** e **XIAO #2** seguindo `docs/3_guia_do_seu_grupo_e_circuito.md`.
-  4. Gravar o vídeo de ~10 minutos e, somente após validar tudo na bancada, fazer o PR/merge de `feature/migrar-espnow` na `develop`.
