@@ -64,7 +64,7 @@ Este arquivo concentra todas as decisões técnicas, restrições, mapa de hardw
 - **3× Seeed Studio XIAO ESP32-C6** (2 possuem pinos soldados; 1 não possui):
   - **XIAO #1 (Casa / Protoboard — com pinos):** MAC STA **`b4:3a:45:8a:0a:88`** (`{ 0xB4, 0x3A, 0x45, 0x8A, 0x0A, 0x88 }`).
   - **XIAO #2 (Hub Web — com pinos):** MAC STA **`b4:3a:45:8a:02:2c`** (`{ 0xB4, 0x3A, 0x45, 0x8A, 0x02, 0x2C }`).
-  - **XIAO #3 (Sniffer — sem pinos soldados):** ligada direto no PC pelo cabo **USB-C** (Monitor Serial `115200 baud`).
+  - **XIAO #3 (Sniffer — sem pinos soldados):** ligada direto no PC pelo cabo **USB-C** (Monitor Serial da Arduino IDE, `115200 baud`, fim de linha *Newline* ou *NL & CR*).
 - **1× NodeMCU ESP8266 LoLin V3** (cabo Micro-USB): usada **apenas como fonte 5V** para a protoboard enquanto só há 1 cabo USB-C disponível.
 
 ### Pinagem na XIAO #1 (tudo na fileira lateral esquerda — mesma do `GND`)

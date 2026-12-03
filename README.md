@@ -17,7 +17,7 @@ Demonstração prática baseada no artigo [*Understanding the How and the Why: E
 
 - **XIAO #1 (Casa / Protoboard):** controla o **LED Azul (`D10`)** (luz principal) e o **LED Vermelho (`D9`)** (alarme intermitente a cada 700 ms, silenciado apenas após login válido do administrador), multiplexados a 125 Hz para funcionar com **1 único resistor compartilhado**.
 - **XIAO #2 (Hub Web):** sobe o Wi-Fi `SmartHome_IoT` (senha `12345678`, Canal 1, `http://192.168.4.1/`) com a interface web (`web.h`) para Convidado (`/`) e Administrador (`/admin`, usuário `admin`, senha `123`), traduzindo os cliques web em pacotes **ESP-NOW** para a Casa (`#1`).
-- **XIAO #3 (Sniffer):** gravada **uma única vez** em modo monitor (`esp_wifi_set_promiscuous`), captura todos os quadros ESP-NOW no Canal 1 (broadcast, unicast ou cifrados) e executa **Replay Attack verbatim** pelo Monitor Serial (`115200 baud`) ou pelo botão `BOOT`.
+- **XIAO #3 (Sniffer):** gravada **uma única vez** em modo monitor (`esp_wifi_set_promiscuous`), captura todos os quadros ESP-NOW no Canal 1 (broadcast, unicast ou cifrados) e executa **Replay Attack verbatim** pelo **Monitor Serial da Arduino IDE** (`115200 baud`) ou pelo botão `BOOT`.
 
 ### As 4 Etapas Progressivas (Evolução Exclusiva no Protocolo ESP-NOW)
 
@@ -55,7 +55,7 @@ Na **Seeed Studio XIAO ESP32-C6**, todos os pinos da Casa ficam do mesmo lado da
 
 ### 2. Como Alimentar as 3 Placas Tendo Apenas 1 Cabo USB-C
 
-Como a **XIAO #3 (Sniffer)** não tem pinos soldados e precisa ficar conectada ao notebook pelo **único cabo USB-C** para exibir o Monitor Serial, usamos a **NodeMCU ESP8266 LoLin V3** (com o cabo **Micro-USB**) apenas como fonte 5V na protoboard para alimentar as **XIAO #1** e **XIAO #2**:
+Como a **XIAO #3 (Sniffer)** não tem pinos soldados e precisa ficar conectada ao notebook pelo **único cabo USB-C** para exibir o **Monitor Serial da Arduino IDE**, usamos a **NodeMCU ESP8266 LoLin V3** (com o cabo **Micro-USB**) apenas como fonte 5V na protoboard para alimentar as **XIAO #1** e **XIAO #2**:
 
 - **Na NodeMCU ESP8266 LoLin V3** *(antena no topo, Micro-USB embaixo — todos na fileira esquerda, a do `A0`)*:
   - **2º pino (`G`)** → barramento `-` da protoboard → **`GND`** da XIAO #1 e **`GND`** da XIAO #2.
@@ -75,5 +75,5 @@ Como a **XIAO #3 (Sniffer)** não tem pinos soldados e precisa ficar conectada a
 - **Pacote de placas:** `esp32 by Espressif Systems` (versão **3.x**).
 - **Placa selecionada:** `Seeed Studio XIAO ESP32C6`.
 - **Bibliotecas:** apenas bibliotecas nativas do core ESP32 (`WiFi.h`, `WebServer.h`, `MD5Builder.h`, `Ticker.h`, `esp_wifi.h`, `esp_now.h`, `mbedtls/aes.h`, `Preferences.h`).
-- **Monitor Serial:** `115200 baud`.
+- **Monitor Serial da Arduino IDE:** `115200 baud` com fim de linha **Nova linha (Newline)** ou **Ambos NL & CR** (usado para ler os MACs e enviar comandos ao Sniffer).
 - **Passo inicial único:** grave `firmware/0_mostra_mac/0_mostra_mac.ino` na **XIAO #1** e na **XIAO #2**, anote os dois endereços MAC e preencha `CASA_MAC` (nos sketches `etapa2/3/4_hub_web_*`) e `HUB_MAC` (nos sketches `etapa2/3/4_casa_*`). Depois grave `firmware/sniffer_espnow/sniffer_espnow.ino` na **XIAO #3** uma única vez.
