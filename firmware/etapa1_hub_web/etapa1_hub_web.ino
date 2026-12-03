@@ -31,7 +31,10 @@ static const char* AP_SENHA     = "12345678";
 static const String ADMIN_USER  = "admin";
 static const String SENHA_ADMIN = "123";
 
+// >>> [Base - Etapa 1: Início] Endereço aberto em Broadcast
+// Sem destinatário Unicast fixo nem chave AES: qualquer sniffer no Canal 1 enxerga o tráfego.
 static const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+// <<< [Base - Etapa 1: Fim]
 
 // --- Comandos ESP-NOW (Etapa 1: 1 byte em texto claro) ---
 static const uint8_t CMD_ON        = 'L';
@@ -81,9 +84,12 @@ static String gerarTokenMD5(const String& usuario, const String& senha, const St
   return md5.toString();
 }
 
+// >>> [Base - Etapa 1: Início] Envio em texto claro (1 byte via Broadcast)
+// Transmite o caractere do comando aberto pelo ar; o Sniffer lê o payload e faz Replay/injeção.
 static void enviarComandoEspNow(uint8_t cmd) {
   esp_now_send(BROADCAST, &cmd, 1);
 }
+// <<< [Base - Etapa 1: Fim]
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   (void)info;
@@ -139,6 +145,8 @@ static void handleControleLuz() {
   }
 
   if (acao == "OFF") {
+    // >>> [Base - Etapa 1: Início] RBAC e token MD5 na camada web
+    // A permissão HTTP já está protegida (só admin apaga); a vulnerabilidade está no enlace ESP-NOW.
     if (user != ADMIN_USER) {
       registrarAlertaSeguranca("Acesso negado: perfil [" + user + "] não pode apagar a luz.");
       return;
@@ -149,6 +157,7 @@ static void handleControleLuz() {
       registrarAlertaSeguranca("Token inválido para o comando OFF.");
       return;
     }
+    // <<< [Base - Etapa 1: Fim]
 
     enviarComandoEspNow(CMD_OFF);
     luzAcesa = false;
@@ -198,12 +207,15 @@ void setup() {
   esp_wifi_set_channel(CANAL_WIFI, WIFI_SECOND_CHAN_NONE);
 
   if (esp_now_init() == ESP_OK) {
+    // >>> [Base - Etapa 1: Início] Cadastro de peer Broadcast
+    // Registra o endereço aberto; na Etapa 2 este peer passa a apontar para o MAC Unicast da Casa.
     esp_now_peer_info_t peer = {};
     memcpy(peer.peer_addr, BROADCAST, 6);
     peer.channel = 0;
     peer.ifidx   = WIFI_IF_STA;
     peer.encrypt = false;
     esp_now_add_peer(&peer);
+    // <<< [Base - Etapa 1: Fim]
     esp_now_register_recv_cb(onEspNowRecv);
   }
 

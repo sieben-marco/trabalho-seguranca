@@ -45,6 +45,8 @@ static const uint8_t CMD_ON        = 'L';
 static const uint8_t CMD_OFF       = 'D';
 static const uint8_t CMD_ALARME    = 'A';
 static const uint8_t CMD_SILENCIAR = 'S';
+// >>> [Segurança - Etapa 4: Início] Mensagens e timeout do desafio Nonce
+// Define o pedido '?' e o pacote NonceResp que transporta o desafio sorteado pela Casa.
 static const uint8_t CMD_REQ_NONCE = '?';
 
 static const unsigned long NONCE_WAIT_TIMEOUT_MS = 500;
@@ -53,6 +55,7 @@ struct __attribute__((packed)) NonceResp {
   uint8_t tipo;   // 'N' (0x4E)
   uint32_t nonce;
 };
+// <<< [Segurança - Etapa 4: Fim]
 
 struct __attribute__((packed)) StatusMsg {
   uint8_t tipo;        // 'T' (0x54)
@@ -74,8 +77,11 @@ static RxPkt rxQueue[RX_Q_N];
 static WebServer server(80);
 static bool luzAcesa = true;
 static bool alarmeAtivo = false;
+// >>> [Segurança - Etapa 4: Início] Estado temporário do Nonce recebido
+// Substitui o contador seqAtual da Etapa 3 pelo desafio devolvido sob demanda pela Casa.
 static bool nonceRecebidoFlag = false;
 static uint32_t nonceRecebidoValor = 0;
+// <<< [Segurança - Etapa 4: Fim]
 static String ultimoEventoLog = "Sistema iniciado (Etapa 4 - AES + Nonce).";
 
 static void configurarAntenaInterna() {
@@ -131,11 +137,14 @@ static void drenarFilaEspNow() {
     RxPkt pkt = rxQueue[rxTail];
     rxTail = (rxTail + 1) % RX_Q_N;
 
+    // >>> [Segurança - Etapa 4: Início] Recepção do desafio Nonce ('N')
+    // Captura o valor sorteado pela Casa para uso imediato no próximo comando cifrado.
     if (pkt.len == sizeof(NonceResp) && pkt.data[0] == 'N') {
       NonceResp resp;
       memcpy(&resp, pkt.data, sizeof(NonceResp));
       nonceRecebidoValor = resp.nonce;
       nonceRecebidoFlag = true;
+    // <<< [Segurança - Etapa 4: Fim]
     } else if (pkt.len == sizeof(StatusMsg) && pkt.data[0] == 'T') {
       StatusMsg st;
       memcpy(&st, pkt.data, sizeof(StatusMsg));
@@ -149,6 +158,8 @@ static void drenarFilaEspNow() {
   }
 }
 
+// >>> [Segurança - Etapa 4: Início] Desafio-Resposta e cifragem com Nonce único
+// Antes de cada comando, pede um Nonce à Casa ('?') e cifra [cmd | nonce | "SH26" | aleatório] em AES-128.
 static bool solicitarNonce(uint32_t& nonceOut) {
   for (int tentativa = 0; tentativa < 2; tentativa++) {
     nonceRecebidoFlag = false;
@@ -190,6 +201,7 @@ static bool enviarComandoEspNow(uint8_t cmd) {
                 (char)cmd, (unsigned long)nonce);
   return true;
 }
+// <<< [Segurança - Etapa 4: Fim]
 
 static void registrarAlertaSeguranca(const String& motivo) {
   alarmeAtivo = true;
@@ -205,10 +217,13 @@ static void handleControleLuz() {
   String token = server.arg("token");
 
   if (acao == "ON") {
+    // >>> [Segurança - Etapa 4: Início] Falha segura caso a Casa não responda ao desafio
+    // Não envia comando nem altera o estado se o handshake de Nonce expirar (HTTP 504).
     if (!enviarComandoEspNow(CMD_ON)) {
       server.send(504, "application/json", "{\"status\":\"erro\",\"msg\":\"Casa não respondeu ao desafio Nonce\"}");
       return;
     }
+    // <<< [Segurança - Etapa 4: Fim]
     luzAcesa = true;
     ultimoEventoLog = "Luz acesa por [" + (user != "" ? user : "visitante") + "]";
     Serial.println("[Ok] " + ultimoEventoLog);
@@ -228,10 +243,13 @@ static void handleControleLuz() {
       return;
     }
 
+    // >>> [Segurança - Etapa 4: Início] Falha segura caso a Casa não responda ao desafio
+    // Exige conclusão do Desafio-Resposta antes de confirmar o comando OFF (HTTP 504 em timeout).
     if (!enviarComandoEspNow(CMD_OFF)) {
       server.send(504, "application/json", "{\"status\":\"erro\",\"msg\":\"Casa não respondeu ao desafio Nonce\"}");
       return;
     }
+    // <<< [Segurança - Etapa 4: Fim]
     luzAcesa = false;
     ultimoEventoLog = "Luz apagada (AES-128 + Nonce).";
     Serial.println("[Ação] " + ultimoEventoLog);

@@ -45,18 +45,24 @@ static const int PIN_ALARME_VERM = D9;  // GPIO 20
 static const unsigned long INTERVALO_PISCA_ALARME_MS = 700;
 static const unsigned long INTERVALO_MUX_MS          = 2;
 static const uint8_t       SLOTS_MUX                 = 4;
+// >>> [Segurança - Etapa 4: Início] Validade do desafio Nonce
+// Define prazo máximo (3 s) para o Hub responder ao desafio sorteado pela Casa.
 static const unsigned long NONCE_TTL_MS              = 3000;
+// <<< [Segurança - Etapa 4: Fim]
 
 static const uint8_t CMD_ON        = 'L';
 static const uint8_t CMD_OFF       = 'D';
 static const uint8_t CMD_ALARME    = 'A';
 static const uint8_t CMD_SILENCIAR = 'S';
+// >>> [Segurança - Etapa 4: Início] Mensagens do protocolo Desafio-Resposta
+// Comando '?' solicita um Nonce novo; NonceResp devolve o desafio de 32 bits ao Hub.
 static const uint8_t CMD_REQ_NONCE = '?';
 
 struct __attribute__((packed)) NonceResp {
   uint8_t tipo;   // 'N' (0x4E)
   uint32_t nonce;
 };
+// <<< [Segurança - Etapa 4: Fim]
 
 struct __attribute__((packed)) StatusMsg {
   uint8_t tipo;        // 'T' (0x54)
@@ -82,10 +88,13 @@ static volatile bool alarmeAtivo = false;
 static volatile unsigned long alarmeInicioMs = 0;
 static uint8_t slotMux = 0;
 
+// >>> [Segurança - Etapa 4: Início] Estado do Nonce de uso único
+// Substitui o contador da Etapa 3: nasce inativo (false) após reset, eliminando Reset-to-Zero.
 // Estado do Nonce aleatório (nasce inativo mesmo após RESET!)
 static bool nonceAtivo = false;
 static uint32_t noncePendente = 0;
 static unsigned long nonceExpiraEm = 0;
+// <<< [Segurança - Etapa 4: Fim]
 
 static void configurarAntenaInterna() {
 #ifdef WIFI_ENABLE
@@ -156,6 +165,8 @@ static void enviarStatus(const char* evento) {
   esp_now_send(HUB_MAC, (const uint8_t*)&st, sizeof(st));
 }
 
+// >>> [Segurança - Etapa 4: Início] Geração do desafio Nonce por hardware
+// Sorteia 32 bits via esp_random(), ativa validade de 3 s e envia o desafio ao Hub.
 static void responderDesafioNonce() {
   uint32_t novo = esp_random();
   if (novo == 0) novo = 1;
@@ -170,6 +181,7 @@ static void responderDesafioNonce() {
   Serial.printf("[Etapa 4 - Casa] Novo Nonce sorteado: 0x%08lX (valido por 3s)\n",
                 (unsigned long)novo);
 }
+// <<< [Segurança - Etapa 4: Fim]
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   if (!info || !data || len <= 0) return;
@@ -184,11 +196,14 @@ static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, i
 }
 
 static void processarPacote(const RxPkt& pkt) {
+  // >>> [Segurança - Etapa 4: Início] Atendimento ao pedido de desafio ('?')
+  // Quando o Hub envia '?', a Casa sorteia e devolve um Nonce novo antes de aceitar comandos.
   // Passo 1 do Desafio-Resposta: Hub solicita um Nonce novo
   if (pkt.len == 1 && pkt.data[0] == CMD_REQ_NONCE) {
     responderDesafioNonce();
     return;
   }
+  // <<< [Segurança - Etapa 4: Fim]
 
   if (pkt.len != 16) {
     dispararLedAlarme();
@@ -200,6 +215,8 @@ static void processarPacote(const RxPkt& pkt) {
   uint8_t claro[16];
   aesDecifrar16(pkt.data, claro);
 
+  // >>> [Segurança - Etapa 4: Início] Validação do Nonce e queima imediata (uso único)
+  // Exige Nonce ativo, dentro do prazo e idêntico ao sorteado; invalida-o logo após uso (imune a Replay e reset).
   // Layout Etapa 4: [0]=cmd | [1..4]=nonce | [5..8]="SH26" | [9..15]=aleatório
   if (memcmp(claro + 5, MAGIC_TAG, 4) != 0) {
     dispararLedAlarme();
@@ -223,6 +240,7 @@ static void processarPacote(const RxPkt& pkt) {
   // Queima o Nonce imediatamente (uso único!)
   nonceAtivo = false;
   noncePendente = 0;
+  // <<< [Segurança - Etapa 4: Fim]
 
   uint8_t cmd = claro[0];
   if (cmd == CMD_ON) {
