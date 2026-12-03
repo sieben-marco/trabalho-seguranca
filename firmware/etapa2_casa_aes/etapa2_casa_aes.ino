@@ -22,12 +22,17 @@
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <esp_now.h>
+// >>> [Segurança - Etapa 2: Início] Biblioteca AES-128 do ESP32
+// Habilita decifragem simétrica via Mbed TLS nos pacotes recebidos por ESP-NOW.
 #include <mbedtls/aes.h>
+// <<< [Segurança - Etapa 2: Fim]
 #include <Ticker.h>
 #include <string.h>
 
 // ====================== CONFIGURAÇÃO (PREENCHA O MAC) ======================
 static const uint8_t CANAL_WIFI = 1;
+// >>> [Segurança - Etapa 2: Início] Endereço Unicast, chave AES-128 e assinatura
+// Troca o Broadcast pelo MAC do Hub e define chave compartilhada + tag "SH26" para validar integridade.
 // Cole aqui o MAC STA da XIAO #2 (Hub Web), descoberto com 0_mostra_mac.ino:
 static uint8_t HUB_MAC[6] = { 0xB4, 0x3A, 0x45, 0x8A, 0x02, 0x2C };
 
@@ -36,6 +41,7 @@ static const uint8_t CHAVE_AES[16] = {
   'S','m','a','r','t','H','o','m','e','2','0','2','6','K','e','y'
 };
 static const uint8_t MAGIC_TAG[4] = { 'S', 'H', '2', '6' };
+// <<< [Segurança - Etapa 2: Fim]
 // ===========================================================================
 
 static const int PIN_LUZ_AZUL    = D10; // GPIO 18
@@ -86,6 +92,8 @@ static void configurarAntenaInterna() {
 #endif
 }
 
+// >>> [Segurança - Etapa 2: Início] Decifragem AES-128 (bloco de 16 bytes)
+// Decifra o payload recebido usando a chave simétrica compartilhada com o Hub.
 static void aesDecifrar16(const uint8_t in[16], uint8_t out[16]) {
   mbedtls_aes_context ctx;
   mbedtls_aes_init(&ctx);
@@ -93,6 +101,7 @@ static void aesDecifrar16(const uint8_t in[16], uint8_t out[16]) {
   mbedtls_aes_crypt_ecb(&ctx, MBEDTLS_AES_DECRYPT, in, out);
   mbedtls_aes_free(&ctx);
 }
+// <<< [Segurança - Etapa 2: Fim]
 
 static void atualizarSaidaLeds() {
   bool querAzul = luzAcesa;
@@ -140,7 +149,10 @@ static void enviarStatus(const char* evento) {
   st.luzAcesa = luzAcesa ? 1 : 0;
   st.alarmeAtivo = alarmeAtivo ? 1 : 0;
   strncpy(st.evento, evento, sizeof(st.evento) - 1);
+  // >>> [Segurança - Etapa 2: Início] Retorno de status em Unicast
+  // Direciona o status apenas para o MAC do Hub em vez de Broadcast.
   esp_now_send(HUB_MAC, (const uint8_t*)&st, sizeof(st));
+  // <<< [Segurança - Etapa 2: Fim]
 }
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
@@ -156,6 +168,8 @@ static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, i
 }
 
 static void processarPacote(const RxPkt& pkt) {
+  // >>> [Segurança - Etapa 2: Início] Validação de tamanho, decifragem AES-128 e tag "SH26"
+  // Rejeita texto claro e pacotes forjados sem a chave, mas ainda não verifica frescor (vulnerável a Replay).
   if (pkt.len != 16) {
     dispararLedAlarme();
     Serial.printf("[Bloqueado] Pacote não cifrado (%uB) rejeitado.\n", pkt.len);
@@ -176,6 +190,7 @@ static void processarPacote(const RxPkt& pkt) {
 
   // Vulnerável a Replay: aceita qualquer bloco AES válido sem checar frescor!
   uint8_t cmd = claro[0];
+  // <<< [Segurança - Etapa 2: Fim]
   if (cmd == CMD_ON) {
     luzAcesa = true;
     Serial.println("[Etapa 2 - Casa] Comando AES válido: LIGAR");
@@ -217,12 +232,15 @@ void setup() {
     return;
   }
 
+  // >>> [Segurança - Etapa 2: Início] Cadastro de peer Unicast (Hub)
+  // Substitui o peer Broadcast da Etapa 1 pelo endereço MAC fixo do Hub.
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, HUB_MAC, 6);
   peer.channel = 0;
   peer.ifidx   = WIFI_IF_STA;
   peer.encrypt = false;
   esp_now_add_peer(&peer);
+  // <<< [Segurança - Etapa 2: Fim]
 
   esp_now_register_recv_cb(onEspNowRecv);
 

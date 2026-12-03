@@ -20,7 +20,10 @@
 #include <MD5Builder.h>
 #include <esp_wifi.h>
 #include <esp_now.h>
+// >>> [Segurança - Etapa 2: Início] Biblioteca AES-128 do ESP32
+// Habilita cifragem simétrica via Mbed TLS nos comandos enviados por ESP-NOW.
 #include <mbedtls/aes.h>
+// <<< [Segurança - Etapa 2: Fim]
 #include <string.h>
 #include "web.h"
 
@@ -29,6 +32,8 @@ static const uint8_t CANAL_WIFI = 1;
 static const char* AP_SSID      = "SmartHome_IoT";
 static const char* AP_SENHA     = "12345678";
 
+// >>> [Segurança - Etapa 2: Início] Endereço Unicast, chave AES-128 e assinatura
+// Troca o Broadcast pelo MAC da Casa e define chave compartilhada + tag interna "SH26".
 // Cole aqui o MAC STA da XIAO #1 (Casa), descoberto com 0_mostra_mac.ino:
 static uint8_t CASA_MAC[6] = { 0xB4, 0x3A, 0x45, 0x8A, 0x0A, 0x88 };
 
@@ -37,6 +42,7 @@ static const uint8_t CHAVE_AES[16] = {
   'S','m','a','r','t','H','o','m','e','2','0','2','6','K','e','y'
 };
 static const uint8_t MAGIC_TAG[4] = { 'S', 'H', '2', '6' };
+// <<< [Segurança - Etapa 2: Fim]
 // ===========================================================================
 
 static const String ADMIN_USER  = "admin";
@@ -81,6 +87,8 @@ static void configurarAntenaInterna() {
 #endif
 }
 
+// >>> [Segurança - Etapa 2: Início] Padding aleatório e cifragem AES-128
+// Completa o bloco com bytes aleatórios de hardware (esp_random) e cifra os 16 bytes em AES-128.
 static void preencherAleatorio(uint8_t* dst, size_t n) {
   for (size_t i = 0; i < n; i += 4) {
     uint32_t r = esp_random();
@@ -97,6 +105,7 @@ static void aesCifrar16(const uint8_t in[16], uint8_t out[16]) {
   mbedtls_aes_crypt_ecb(&ctx, MBEDTLS_AES_ENCRYPT, in, out);
   mbedtls_aes_free(&ctx);
 }
+// <<< [Segurança - Etapa 2: Fim]
 
 static String gerarTokenMD5(const String& usuario, const String& senha, const String& acao) {
   MD5Builder md5;
@@ -106,6 +115,8 @@ static String gerarTokenMD5(const String& usuario, const String& senha, const St
   return md5.toString();
 }
 
+// >>> [Segurança - Etapa 2: Início] Empacotamento AES-128 e envio Unicast
+// Oculta o comando em 16 bytes cifrados direcionados à Casa (mas o bloco ainda pode ser retransmitido).
 static void enviarComandoEspNow(uint8_t cmd) {
   // Layout Etapa 2 (16 bytes): [0]=cmd | [1..4]="SH26" | [5..15]=aleatório
   uint8_t claro[16];
@@ -116,6 +127,7 @@ static void enviarComandoEspNow(uint8_t cmd) {
   aesCifrar16(claro, cifrado);
   esp_now_send(CASA_MAC, cifrado, 16);
 }
+// <<< [Segurança - Etapa 2: Fim]
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   (void)info;
@@ -227,12 +239,15 @@ void setup() {
   esp_wifi_set_channel(CANAL_WIFI, WIFI_SECOND_CHAN_NONE);
 
   if (esp_now_init() == ESP_OK) {
+    // >>> [Segurança - Etapa 2: Início] Cadastro de peer Unicast (Casa)
+    // Substitui o peer Broadcast da Etapa 1 pelo endereço MAC fixo da Casa.
     esp_now_peer_info_t peer = {};
     memcpy(peer.peer_addr, CASA_MAC, 6);
     peer.channel = 0;
     peer.ifidx   = WIFI_IF_STA;
     peer.encrypt = false;
     esp_now_add_peer(&peer);
+    // <<< [Segurança - Etapa 2: Fim]
     esp_now_register_recv_cb(onEspNowRecv);
   }
 

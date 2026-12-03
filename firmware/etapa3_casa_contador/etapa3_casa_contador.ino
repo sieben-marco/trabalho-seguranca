@@ -75,8 +75,11 @@ static volatile bool alarmeAtivo = false;
 static volatile unsigned long alarmeInicioMs = 0;
 static uint8_t slotMux = 0;
 
+// >>> [Segurança - Etapa 3: Início] Estado do contador anti-replay em RAM
+// Armazena o último número de sequência aceito; por ficar na RAM, volta a 0 se a Casa reiniciar.
 // Contador em memória RAM (zera ao reiniciar a placa!)
 static uint32_t ultimoSeq = 0;
+// <<< [Segurança - Etapa 3: Fim]
 
 static void configurarAntenaInterna() {
 #ifdef WIFI_ENABLE
@@ -170,6 +173,8 @@ static void processarPacote(const RxPkt& pkt) {
   uint8_t claro[16];
   aesDecifrar16(pkt.data, claro);
 
+  // >>> [Segurança - Etapa 3: Início] Validação do contador sequencial dentro do bloco AES
+  // Novo layout inclui seq nos bytes 1..4; bloqueia Replay normal (seq <= ultimoSeq), mas zera no reset.
   // Layout Etapa 3: [0]=cmd | [1..4]=seq | [5..8]="SH26" | [9..15]=aleatório
   if (memcmp(claro + 5, MAGIC_TAG, 4) != 0) {
     dispararLedAlarme();
@@ -189,6 +194,7 @@ static void processarPacote(const RxPkt& pkt) {
     return;
   }
   ultimoSeq = seq;
+  // <<< [Segurança - Etapa 3: Fim]
 
   uint8_t cmd = claro[0];
   if (cmd == CMD_ON) {

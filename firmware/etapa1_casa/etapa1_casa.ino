@@ -21,7 +21,10 @@
 #include <string.h>
 
 static const uint8_t CANAL_WIFI = 1;
+// >>> [Base - Etapa 1: Início] Endereço aberto em Broadcast
+// Sem pareamento Unicast nem criptografia: qualquer placa no Canal 1 recebe e envia pacotes.
 static const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+// <<< [Base - Etapa 1: Fim]
 
 // --- Pinagem na mesma fileira do GND da XIAO ESP32-C6 ---
 static const int PIN_LUZ_AZUL    = D10; // GPIO 18
@@ -121,7 +124,10 @@ static void enviarStatus(const char* evento) {
   st.luzAcesa = luzAcesa ? 1 : 0;
   st.alarmeAtivo = alarmeAtivo ? 1 : 0;
   strncpy(st.evento, evento, sizeof(st.evento) - 1);
+  // >>> [Base - Etapa 1: Início] Retorno de status em Broadcast
+  // Envia o estado da casa para o endereço aberto (sem destinatário Unicast fixo).
   esp_now_send(BROADCAST, (const uint8_t*)&st, sizeof(st));
+  // <<< [Base - Etapa 1: Fim]
 }
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
@@ -137,9 +143,12 @@ static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, i
 }
 
 static void processarPacote(const RxPkt& pkt) {
+  // >>> [Base - Etapa 1: Início] Recepção sem criptografia nem anti-replay
+  // Aceita qualquer comando de 1 byte em texto claro, sem validar chave, assinatura ou frescor.
   if (pkt.len != 1) return; // Ignora pacotes que não sejam comandos de 1 byte
 
   uint8_t cmd = pkt.data[0];
+  // <<< [Base - Etapa 1: Fim]
   if (cmd == CMD_ON) {
     luzAcesa = true;
     Serial.println("[Etapa 1 - Casa] Comando texto claro recebido: LIGAR");
@@ -181,12 +190,15 @@ void setup() {
     return;
   }
 
+  // >>> [Base - Etapa 1: Início] Cadastro de peer Broadcast
+  // Registra apenas o endereço aberto; na Etapa 2 este peer passa a ser o MAC Unicast do Hub.
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, BROADCAST, 6);
   peer.channel = 0;
   peer.ifidx   = WIFI_IF_STA;
   peer.encrypt = false;
   esp_now_add_peer(&peer);
+  // <<< [Base - Etapa 1: Fim]
 
   esp_now_register_recv_cb(onEspNowRecv);
 

@@ -65,7 +65,10 @@ static RxPkt rxQueue[RX_Q_N];
 static WebServer server(80);
 static bool luzAcesa = true;
 static bool alarmeAtivo = false;
+// >>> [Segurança - Etapa 3: Início] Contador sequencial crescente no Hub
+// Incrementado a cada comando enviado para impedir reenvio de pacotes antigos pela rede.
 static uint32_t seqAtual = 0;
+// <<< [Segurança - Etapa 3: Fim]
 static String ultimoEventoLog = "Sistema iniciado (Etapa 3 - AES + contador).";
 
 static void configurarAntenaInterna() {
@@ -105,6 +108,8 @@ static String gerarTokenMD5(const String& usuario, const String& senha, const St
   return md5.toString();
 }
 
+// >>> [Segurança - Etapa 3: Início] Inclusão do contador seq no bloco AES-128
+// Cada comando carrega ++seqAtual dentro do bloco cifrado ([cmd | seq | "SH26" | aleatório]).
 static void enviarComandoEspNow(uint8_t cmd) {
   // Layout Etapa 3 (16 bytes): [0]=cmd | [1..4]=seq | [5..8]="SH26" | [9..15]=aleatório
   uint8_t claro[16];
@@ -121,6 +126,7 @@ static void enviarComandoEspNow(uint8_t cmd) {
   Serial.printf("[Etapa 3 - Hub] Enviado cmd='%c' com seq=%lu (AES-128).\n",
                 (char)cmd, (unsigned long)seq);
 }
+// <<< [Segurança - Etapa 3: Fim]
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   (void)info;
